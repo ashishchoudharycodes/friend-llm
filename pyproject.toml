@@ -1,0 +1,36 @@
+[project]
+name = "friend-llm-28m"
+version = "0.1.0"
+description = "Runtime, evaluation suite, ONNX exporter, and browser demo for FriendLLMV42 (28.90M)."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.2.0",
+    "transformers>=4.51.0",
+    "gradio>=6.0.0",
+]
+
+[project.optional-dependencies]
+export = [
+    "onnx>=1.16.0",
+    "onnxruntime>=1.19.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+exclude = [".venv", "web/models"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+python_files = ["test_*.py"]
+addopts = "-ra"

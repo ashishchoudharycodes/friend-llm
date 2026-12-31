@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FriendLLM-28M</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <input type="checkbox" id="panel-toggle" class="sr-only">
+
+  <header class="top">
+    <div class="brand">
+      <h1>FriendLLM <span>28M</span></h1>
+      <p>English and Hinglish, on your device</p>
+    </div>
+    <div class="badges" aria-label="Runtime status">
+      <span id="backend-badge">backend: loading</span>
+      <span id="tps-badge">tok/s: -</span>
+      <span id="latency-badge">latency: -</span>
+      <span id="name-badge">memory: -</span>
+    </div>
+    <div class="actions">
+      <label for="panel-toggle" class="btn panel-btn">Inspector</label>
+      <button type="button" id="theme-toggle" class="btn icon" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <section id="load-panel" aria-label="Model loading">
+    <div class="load-line">
+      <span id="load-status" role="status">Preparing model...</span>
+      <span id="load-pct">0%</span>
+    </div>
+    <div class="load-track"><div id="load-progress"></div></div>
+  </section>
+
+  <main class="app">
+    <section class="chat" aria-label="Chat">
+      <div id="transcript" aria-live="polite"></div>
+      <form id="chat-form">
+        <label for="msg-input" class="sr-only">Message</label>
+        <input type="text" id="msg-input" autocomplete="off" placeholder="Type a message" disabled>
+        <button type="submit" id="send-btn" class="btn primary" disabled>Send</button>
+        <button type="button" id="reset-btn" class="btn">Reset</button>
+      </form>
+    </section>
+
+    <aside class="panel" aria-label="Inspector">
+      <section class="block">
+        <h2>Reply settings</h2>
+        <div class="pair">
+          <div class="field">
+            <label for="gender-select">Gender</label>
+            <select id="gender-select">
+              <option value="female">female</option>
+              <option value="male" selected>male</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="gap-select">Time gap</label>
+            <select id="gap-select">
+              <option value="now" selected>now</option>
+              <option value="mins">mins</option>
+              <option value="hrs">hrs</option>
+              <option value="days">days</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="bond-slider">Bond</label><span id="bond-val">4</span></div>
+          <input type="range" id="bond-slider" min="1" max="5" step="1" value="4">
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="bon-slider">Best-of-N</label><span id="bon-val">4</span></div>
+          <input type="range" id="bon-slider" min="1" max="8" step="1" value="4">
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="temp-slider">Temperature</label><span id="temp-val">0.62</span></div>
+          <input type="range" id="temp-slider" min="0.20" max="1.20" step="0.02" value="0.62">
+        </div>
+        <div class="field-head">
+          <label for="film-toggle">Layer-4 FiLM</label>
+          <span class="switch"><input type="checkbox" id="film-toggle" checked><span aria-hidden="true"></span></span>
+        </div>
+      </section>
+
+      <section class="block">
+        <h2>Affect</h2>
+        <div id="affect-bars"></div>
+      </section>
+
+      <details class="block">
+        <summary>Emotions (27)</summary>
+        <div id="emotion-bars"></div>
+      </details>
+
+      <details class="block">
+        <summary>Reply candidates</summary>
+        <div id="candidates-list"></div>
+      </details>
+    </aside>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
