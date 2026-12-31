@@ -22,6 +22,9 @@ from transformers import AutoTokenizer
 
 DEFAULT_CHECKPOINT_PATH = Path(__file__).resolve().parent / "friend_llm_28m_final_fp16.pt"
 
+BOT_NAME = "FriendLLM"
+BOT_DEVELOPER = "Ashish Choudhary"
+
 VALID_GENDERS = ("male", "female", "any")
 VALID_GAPS = ("now", "mins", "hrs", "days")
 
@@ -109,22 +112,22 @@ STRONG_HINGLISH_MARKERS = frozenset(
         "toh", "aaj", "bahut", "kaise", "kaisi", "pehle", "lekar",
         "kuch", "abhi", "kal", "shaam", "kaam", "gaya", "gayi",
         "bol", "rahe", "chalo", "chal", "karo", "karna", "achha",
-        "accha", "bilkul",
+        "accha", "bilkul", "tumhe", "aapko", "tumhara", "aapka", "kisne",
     }
 )
 
 # Ambiguous English words (me, hi, do, to, the, man, sun, log) are intentionally excluded.
 _HINGLISH_MARKERS = frozenset(
     {
-        "yaar", "yr", "bhai", "behen", "kya", "hai", "hain", "hoon", "hun", "hu",
-        "tha", "thi", "kar", "karo", "karna", "karne", "karke", "kardi", "kardiya", "karli",
+        "yaar", "yr", "bhai", "behen", "kya", "hai", "hain", "hoon", "hun", "hu", "ho",
+        "tha", "thi", "kar", "karo", "karna", "karne", "karke", "kardi", "kardiya", "karli", "kiya",
         "karta", "karti", "karte", "raha", "rahi", "rahe", "rehta", "rehti",
-        "tu", "tum", "aap", "tujhe", "mujhe", "mereko", "tereko", "hum",
+        "tu", "tum", "tumhe", "tumhara", "aap", "aapko", "aapka", "tujhe", "mujhe", "mereko", "tereko", "hum",
         "mai", "mein", "mene", "maine", "mera", "meri", "mere", "tera", "teri", "tere",
         "apna", "apni", "apne", "aaj", "kal", "abhi", "bahut", "bohot",
         "boht", "bht", "bhi", "nahi", "nahin", "nhi", "nai", "haan", "han",
         "mat", "kyu", "kyun", "jya", "kaise", "kaisa", "kaisi", "kahan", "kab",
-        "kaun", "kitna", "kitni", "kitne", "accha", "achha", "achcha", "bura",
+        "kaun", "kon", "kisne", "banaya", "kitna", "kitni", "kitne", "accha", "achha", "achcha", "bura",
         "bakwaas", "bakwas", "din", "raat", "subah", "shaam", "ghar", "kaam",
         "dost", "baat", "bilkul", "thoda", "thodi", "zyada", "jyada", "sab",
         "kuch", "kuchh", "aur", "lekin", "magar", "toh", "bata", "batao",
@@ -195,6 +198,23 @@ _RE_NAME_PATTERNS = [
     re.compile(r"\bmera\s+naam\s+([a-zA-Z][a-zA-Z'\-]{1,20})\s+(?:hai|h|hu|hoon)\b"),
     re.compile(r"\bmera\s+naam\s+([a-zA-Z][a-zA-Z'\-]{1,20})\b"),
 ]
+
+_RE_ASK_CREATOR = re.compile(
+    r"\b(?:who\s+(?:made|built|created|developed|trained)\s+you|"
+    r"who\s+is\s+your\s+(?:creator|developer|maker|author)|"
+    r"tumhe\s+kisne\s+banaya|tujhe\s+kisne\s+banaya|aapko\s+kisne\s+banaya|"
+    r"kisne\s+banaya|kisne\s+develop\s+kiya|tera\s+developer|tumhara\s+developer)\b"
+)
+
+_RE_ASK_IDENTITY = re.compile(
+    r"\b(?:who\s+are\s+you|tum\s+kon\s+ho|tum\s+kaun\s+ho|"
+    r"tu\s+kon\s+hai|tu\s+kaun\s+hai|aap\s+kon\s+ho|aap\s+kaun\s+ho)\b"
+)
+
+_RE_ASK_BOT_NAME = re.compile(
+    r"\b(?:what(?:'s|s|\s+is)\s+your\s+name|tell\s+me\s+your\s+name|"
+    r"tumhara\s+naam\s+kya|tera\s+naam\s+kya|aapka\s+naam\s+kya|apna\s+naam\s+bata)\b"
+)
 
 _RE_ASK_NAME = re.compile(
     r"\b(?:mera\s+naam\s+(?:kya\s+(?:hai|tha|h)|yaad|bhul|bhool|bata)|"
@@ -393,6 +413,30 @@ class ConversationMemory:
         if hinglish:
             return "abhi tak tune apna naam nahi bataya yaar, kya naam hai tera?"
         return "you haven't told me your name yet. what should I call you?"
+
+    def check_bot_query(self, cleaned_user: str) -> Optional[Tuple[str, str, bool]]:
+        low = cleaned_user.lower()
+        if _RE_ASK_CREATOR.search(low):
+            user_hi = self.resolve_user_is_hinglish(cleaned_user)
+            reply = (
+                f"mujhe {BOT_DEVELOPER} ne scratch se banaya aur train kiya hai."
+                if user_hi
+                else f"I was built and trained from scratch by {BOT_DEVELOPER}."
+            )
+            return "memory:bot_creator", reply, user_hi
+        if _RE_ASK_IDENTITY.search(low):
+            user_hi = self.resolve_user_is_hinglish(cleaned_user)
+            reply = (
+                f"main {BOT_NAME} hoon, ek 28.89M-parameter conversational model jise {BOT_DEVELOPER} ne scratch se banaya hai."
+                if user_hi
+                else f"I'm {BOT_NAME}, a 28.89M-parameter conversational model built from scratch by {BOT_DEVELOPER}."
+            )
+            return "memory:bot_identity", reply, user_hi
+        if _RE_ASK_BOT_NAME.search(low):
+            user_hi = self.resolve_user_is_hinglish(cleaned_user)
+            reply = f"mera naam {BOT_NAME} hai." if user_hi else f"My name is {BOT_NAME}."
+            return "memory:bot_name", reply, user_hi
+        return None
 
     def observe_user(self, cleaned_user: str) -> Tuple[Optional[str], bool, bool]:
         prev_hi = self.last_user_is_hinglish
@@ -1348,10 +1392,22 @@ class FriendChatSession:
         t0 = time.perf_counter()
 
         prev_user_hi = self.memory.last_user_is_hinglish
-        extracted_name, asking_name, user_is_hi = self.memory.observe_user(cleaned_user)
-        # Keep previous state intact if record_history is False.
-        if not record_history:
-            self.memory.last_user_is_hinglish = prev_user_hi
+        # Check creator/identity/bot-name queries before ASK_NAME_RE and NAME_PATTERNS.
+        bot_hit = self.memory.check_bot_query(cleaned_user)
+        direct_reply: Optional[str] = None
+        source = "model"
+        extracted_name: Optional[str] = None
+        asking_name = False
+
+        if bot_hit is not None:
+            source, direct_reply, user_is_hi = bot_hit
+            if record_history:
+                self.memory.last_user_is_hinglish = user_is_hi
+        else:
+            extracted_name, asking_name, user_is_hi = self.memory.observe_user(cleaned_user)
+            # Keep previous state intact if record_history is False.
+            if not record_history:
+                self.memory.last_user_is_hinglish = prev_user_hi
 
         prompt_ids = self._build_prefix(cleaned_user, gender=g, bond=b, gap=gp)
         assert prompt_ids[-2] == self.tok.friend_id
@@ -1368,14 +1424,13 @@ class FriendChatSession:
         affect = {name: float(ev_list[27 + i]) for i, name in enumerate(self.affect_7_names)}
         top_emotions = sorted(emotions_27.items(), key=lambda kv: kv[1], reverse=True)[:6]
 
-        direct_reply: Optional[str] = None
-        source = "model"
-        if extracted_name:
-            direct_reply = self.memory.format_name_ack(extracted_name, user_is_hi, g)
-            source = "memory:ack_name"
-        elif asking_name:
-            direct_reply = self.memory.format_name_recall(user_is_hi, g)
-            source = "memory:recall_name"
+        if direct_reply is None:
+            if extracted_name:
+                direct_reply = self.memory.format_name_ack(extracted_name, user_is_hi, g)
+                source = "memory:ack_name"
+            elif asking_name:
+                direct_reply = self.memory.format_name_recall(user_is_hi, g)
+                source = "memory:recall_name"
 
         if direct_reply is not None:
             elapsed = max(1e-6, time.perf_counter() - t0)

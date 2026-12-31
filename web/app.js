@@ -2,6 +2,8 @@ import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/o
 import { PreTrainedTokenizer } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.2";
 
 const REMOTE_MODEL_BASE = "https://huggingface.co/ashishchoudharycodes/friend-llm-28m/resolve/main";
+const BOT_NAME = "FriendLLM";
+const BOT_DEVELOPER = "Ashish Choudhary";
 const CACHE_NAME = "friend-llm-28m-v1";
 const IS_LOCAL = ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
 const MODEL_BASE = IS_LOCAL ? "./models" : REMOTE_MODEL_BASE;
@@ -63,19 +65,19 @@ const STRONG_HINGLISH_MARKERS = new Set([
   "toh", "aaj", "bahut", "kaise", "kaisi", "pehle", "lekar",
   "kuch", "abhi", "kal", "shaam", "kaam", "gaya", "gayi",
   "bol", "rahe", "chalo", "chal", "karo", "karna", "achha",
-  "accha", "bilkul",
+  "accha", "bilkul", "tumhe", "aapko", "tumhara", "aapka", "kisne",
 ]);
 
 const HINGLISH_MARKERS = new Set([
-  "yaar", "yr", "bhai", "behen", "kya", "hai", "hain", "hoon", "hun", "hu",
-  "tha", "thi", "kar", "karo", "karna", "karne", "karke", "kardi", "kardiya", "karli",
+  "yaar", "yr", "bhai", "behen", "kya", "hai", "hain", "hoon", "hun", "hu", "ho",
+  "tha", "thi", "kar", "karo", "karna", "karne", "karke", "kardi", "kardiya", "karli", "kiya",
   "karta", "karti", "karte", "raha", "rahi", "rahe", "rehta", "rehti",
-  "tu", "tum", "aap", "tujhe", "mujhe", "mereko", "tereko", "hum",
+  "tu", "tum", "tumhe", "tumhara", "aap", "aapko", "aapka", "tujhe", "mujhe", "mereko", "tereko", "hum",
   "mai", "mein", "mene", "maine", "mera", "meri", "mere", "tera", "teri", "tere",
   "apna", "apni", "apne", "aaj", "kal", "abhi", "bahut", "bohot",
   "boht", "bht", "bhi", "nahi", "nahin", "nhi", "nai", "haan", "han",
   "mat", "kyu", "kyun", "jya", "kaise", "kaisa", "kaisi", "kahan", "kab",
-  "kaun", "kitna", "kitni", "kitne", "accha", "achha", "achcha", "bura",
+  "kaun", "kon", "kisne", "banaya", "kitna", "kitni", "kitne", "accha", "achha", "achcha", "bura",
   "bakwaas", "bakwas", "din", "raat", "subah", "shaam", "ghar", "kaam",
   "dost", "baat", "bilkul", "thoda", "thodi", "zyada", "jyada", "sab",
   "kuch", "kuchh", "aur", "lekin", "magar", "toh", "bata", "batao",
@@ -127,6 +129,9 @@ const RE_NAME_PATTERNS = [
   /\bmera\s+naam\s+([a-zA-Z][a-zA-Z'-]{1,20})\b/,
 ];
 
+const RE_ASK_CREATOR = /\b(?:who\s+(?:made|built|created|developed|trained)\s+you|who\s+is\s+your\s+(?:creator|developer|maker|author)|tumhe\s+kisne\s+banaya|tujhe\s+kisne\s+banaya|aapko\s+kisne\s+banaya|kisne\s+banaya|kisne\s+develop\s+kiya|tera\s+developer|tumhara\s+developer)\b/;
+const RE_ASK_IDENTITY = /\b(?:who\s+are\s+you|tum\s+kon\s+ho|tum\s+kaun\s+ho|tu\s+kon\s+hai|tu\s+kaun\s+hai|aap\s+kon\s+ho|aap\s+kaun\s+ho)\b/;
+const RE_ASK_BOT_NAME = /\b(?:what(?:'s|s|\s+is)\s+your\s+name|tell\s+me\s+your\s+name|tumhara\s+naam\s+kya|tera\s+naam\s+kya|aapka\s+naam\s+kya|apna\s+naam\s+bata)\b/;
 const RE_ASK_NAME = /\b(?:mera\s+naam\s+(?:kya\s+(?:hai|tha|h)|yaad|bhul|bhool|bata)|naam\s+(?:bata|bhul|bhool|yaad)|what(?:'s|\s+is)\s+my\s+name|do\s+you\s+(?:remember|know)\s+my\s+name)\b/;
 const RE_BOT_ASKED_NAME = /(?:kya\s+naam\s+hai|naam\s+kya\s+hai|naam\s+bata|apna\s+naam|what(?:'s|\s+is)\s+your\s+name|what\s+should\s+i\s+call\s+you)/;
 
@@ -312,6 +317,32 @@ class ConversationMemory {
       return "abhi tak tune apna naam nahi bataya yaar, kya naam hai tera?";
     }
     return "you haven't told me your name yet. what should I call you?";
+  }
+
+  checkBotQuery(cleaned) {
+    const low = cleaned.toLowerCase();
+    if (RE_ASK_CREATOR.test(low)) {
+      const userHi = this.resolveUserIsHinglish(cleaned);
+      const reply = userHi
+        ? `mujhe ${BOT_DEVELOPER} ne scratch se banaya aur train kiya hai.`
+        : `I was built and trained from scratch by ${BOT_DEVELOPER}.`;
+      return { source: "memory:bot_creator", reply, userHi };
+    }
+    if (RE_ASK_IDENTITY.test(low)) {
+      const userHi = this.resolveUserIsHinglish(cleaned);
+      const reply = userHi
+        ? `main ${BOT_NAME} hoon, ek 28.89M-parameter conversational model jise ${BOT_DEVELOPER} ne scratch se banaya hai.`
+        : `I'm ${BOT_NAME}, a 28.89M-parameter conversational model built from scratch by ${BOT_DEVELOPER}.`;
+      return { source: "memory:bot_identity", reply, userHi };
+    }
+    if (RE_ASK_BOT_NAME.test(low)) {
+      const userHi = this.resolveUserIsHinglish(cleaned);
+      const reply = userHi
+        ? `mera naam ${BOT_NAME} hai.`
+        : `My name is ${BOT_NAME}.`;
+      return { source: "memory:bot_name", reply, userHi };
+    }
+    return null;
   }
 
   observeUser(cleaned) {
@@ -913,7 +944,16 @@ async function generateReply(userMessage) {
 
   const cleaned = cleanText(userMessage);
   const t0 = performance.now();
-  const { extracted, asking, userHi } = state.memory.observeUser(cleaned);
+  const botHit = state.memory.checkBotQuery(cleaned);
+  let extracted = null;
+  let asking = false;
+  let userHi = false;
+  if (botHit) {
+    userHi = botHit.userHi;
+    state.memory.lastUserIsHinglish = userHi;
+  } else {
+    ({ extracted, asking, userHi } = state.memory.observeUser(cleaned));
+  }
 
   const prefix = buildPrefix(cleaned, gender, bond, gap);
   const probePrefix = prefix.slice();
@@ -927,11 +967,17 @@ async function generateReply(userMessage) {
   for (let i = 0; i < affectNames.length; i++) affect[affectNames[i]] = emoVec[27 + i];
   renderBars(emoVec);
 
-  if (extracted || asking) {
-    const text = extracted
-      ? state.memory.formatNameAck(extracted, userHi, gender)
-      : state.memory.formatNameRecall(userHi, gender);
-    const src = extracted ? "memory:ack_name" : "memory:recall_name";
+  if (botHit || extracted || asking) {
+    const text = botHit
+      ? botHit.reply
+      : extracted
+        ? state.memory.formatNameAck(extracted, userHi, gender)
+        : state.memory.formatNameRecall(userHi, gender);
+    const src = botHit
+      ? botHit.source
+      : extracted
+        ? "memory:ack_name"
+        : "memory:recall_name";
     state.history.push([cleaned, text]);
     state.memory.observeBot(text);
     const elapsed = Math.max(0.001, (performance.now() - t0) / 1000);

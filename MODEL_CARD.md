@@ -77,7 +77,7 @@ Both layers are small (`512x34` and `34x1024`) and sit directly on the bounded n
 - **Best-of-N reranking**: defaults to `N=8` (CUDA), `N=4` (CPU PyTorch / WebGPU), `N=2` (browser WASM with `maxNew=36`, active-only batching, and early exit when `min(2, N)` finish at `step >= 16`). Temperatures spread across `[0.52, 0.72]`, `top_k=35`, `top_p=0.85`, local repetition penalty `1.12` (last 28 tokens), cross-turn penalty `1.10` (non-common tokens from last 2 bot replies).
 - **Reranking terms**: Hindi gender lock (`-10.0`), unprompted farewell (`-7.0`), bidirectional mood clash (`-6.0`), unprompted drama nouns (`-6.0`), near-duplicate (`-6.0`), cross-turn 2-word bigram repeat (`-4.5`), within-reply trigram repeat (`-3.5`), Hinglish/English match (`+1.25 / -1.25`), short non-greeting reply (`-1.0`), short-prompt verbosity (`-2.0`).
 - **Hinglish detection**: strong Roman-Hindi marker set (1+ match triggers Hinglish) or 2+ general Hinglish markers.
-- **Deterministic `ConversationMemory`**: checks `ASK_NAME_RE` before `NAME_PATTERNS`, extracts English/Hinglish introductions or 1-word answers after a bot name question (inheriting prior user language), and resets cleanly on `reset()`.
+- **Deterministic `ConversationMemory`**: checks `ASK_CREATOR_RE`, `ASK_IDENTITY_RE`, and `ASK_BOT_NAME_RE` before `ASK_NAME_RE` and `NAME_PATTERNS` so bot name and developer queries are also answered deterministically without colliding with user-name memory; extracts English/Hinglish introductions or 1-word answers after a bot name question (inheriting prior user language), and resets cleanly on `reset()`.
 
 ## Intended vs Out-of-Scope Uses
 

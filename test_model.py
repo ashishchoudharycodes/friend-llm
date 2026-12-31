@@ -209,6 +209,30 @@ def run_all_evaluations(
     tha_reply = mem.format_name_recall(tha_hi, "male")
     assert "Anshul" in tha_reply
 
+    # Bot identity, bot name, and creator recall (must not overwrite user_name)
+    bn = mem.check_bot_query("whats your name ?")
+    assert bn is not None and bn[0] == "memory:bot_name" and "FriendLLM" in bn[1] and bn[2] is False
+    assert mem.user_name == "Anshul"
+    bi = mem.check_bot_query("tum kon ho?")
+    assert (
+        bi is not None
+        and bi[0] == "memory:bot_identity"
+        and "FriendLLM" in bi[1]
+        and "Ashish Choudhary" in bi[1]
+        and bi[2] is True
+    )
+    bc_en = mem.check_bot_query("who developed you?")
+    assert bc_en is not None and bc_en[0] == "memory:bot_creator" and "Ashish Choudhary" in bc_en[1] and bc_en[2] is False
+    bc_hi = mem.check_bot_query("tumhe kisne banaya?")
+    assert bc_hi is not None and bc_hi[0] == "memory:bot_creator" and "Ashish Choudhary" in bc_hi[1] and bc_hi[2] is True
+    assert mem.user_name == "Anshul"
+
+    # Existing user-name intro must still match and not trigger bot queries
+    mem.reset()
+    assert mem.check_bot_query("my name is ash") is None
+    ash_ext, ash_ask, ash_hi = mem.observe_user("my name is ash")
+    assert ash_ext == "Ash" and ash_ask is False and ash_hi is False and mem.user_name == "Ash"
+
     mem.reset()
     n3, _, _ = mem.observe_user("call me Kabir")
     mem.observe_user("haha")
